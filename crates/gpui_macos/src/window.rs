@@ -149,6 +149,16 @@ unsafe fn build_classes() {
                     sel!(mouseDown:),
                     handle_view_event as extern "C" fn(&Object, Sel, id),
                 );
+                // The content view fills the whole window (full-size content view),
+                // so it sits under the title bar. By default AppKit treats it as
+                // movable, which makes it drag-track every mouse-down in the title
+                // bar strip before delivering the click — that's the "laggy click"
+                // on macOS. Opt out here; window dragging is re-added explicitly by
+                // the app via `window.start_window_move()` on its drag region.
+                decl.add_method(
+                    sel!(mouseDownCanMoveWindow),
+                    mouse_down_can_move_window as extern "C" fn(&Object, Sel) -> BOOL,
+                );
                 decl.add_method(
                     sel!(mouseUp:),
                     handle_view_event as extern "C" fn(&Object, Sel, id),
@@ -1974,6 +1984,10 @@ extern "C" fn handle_key_event(this: &Object, native_event: id, key_equivalent: 
 
         _ => NO,
     }
+}
+
+extern "C" fn mouse_down_can_move_window(_: &Object, _: Sel) -> BOOL {
+    NO
 }
 
 extern "C" fn handle_view_event(this: &Object, _: Sel, native_event: id) {
